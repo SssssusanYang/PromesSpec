@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PromesSpec 上手教程</title>
+<style>
+:root {
+  --fg: #1a1a1a;
+  --fg-soft: #555;
+  --bg: #fdfdfb;
+  --bg-soft: #f3f1ec;
+  --border: #e3dfd5;
+  --accent: #1f6feb;
+  --code-bg: #f6f4ef;
+  --code-fg: #24292f;
+  --quote-bg: #fff7e1;
+  --quote-fg: #5e4400;
+  --max-width: 760px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6e1cf;
+    --fg-soft: #9aa0a6;
+    --bg: #1c1e22;
+    --bg-soft: #2a2d32;
+    --border: #3a3d44;
+    --accent: #6ea8fe;
+    --code-bg: #25272c;
+    --code-fg: #e8e6e3;
+    --quote-bg: #2c2517;
+    --quote-fg: #f1d990;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  max-width: 1140px;
+  margin: 0 auto;
+  gap: 32px;
+  padding: 32px 24px;
+}
+aside.toc {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding-right: 16px;
+  font-size: 13px;
+}
+aside.toc h2 {
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0 0 8px 0;
+  border: 0;
+  padding: 0;
+}
+aside.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+aside.toc li.toc-h2 { margin: 6px 0 2px 0; font-weight: 600; }
+aside.toc li.toc-h3 { padding-left: 14px; font-size: 12px; color: var(--fg-soft); }
+aside.toc a {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+aside.toc a:hover { background: var(--bg-soft); color: var(--accent); }
+aside.toc a.active { background: var(--bg-soft); color: var(--accent); font-weight: 700; }
+
+main.content {
+  max-width: var(--max-width);
+  min-width: 0;
+}
+.content h1 {
+  font-size: 30px;
+  margin: 0 0 8px 0;
+  letter-spacing: -.01em;
+}
+.content h2 {
+  font-size: 22px;
+  margin: 48px 0 12px 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+  letter-spacing: -.01em;
+}
+.content h3 {
+  font-size: 17px;
+  margin: 32px 0 8px 0;
+  color: var(--accent);
+}
+.content p { margin: 10px 0; }
+.content blockquote {
+  margin: 16px 0;
+  padding: 10px 16px;
+  background: var(--quote-bg);
+  color: var(--quote-fg);
+  border-left: 3px solid #d6a13b;
+  border-radius: 4px;
+}
+.content blockquote p:first-child { margin-top: 0; }
+.content blockquote p:last-child { margin-bottom: 0; }
+.content code {
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 13.5px;
+}
+.content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.content pre code { background: transparent; padding: 0; }
+.content table {
+  border-collapse: collapse;
+  margin: 12px 0;
+  width: 100%;
+  font-size: 14px;
+}
+.content th, .content td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+.content th {
+  background: var(--bg-soft);
+  font-weight: 600;
+}
+.content a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent);
+}
+.content a:hover { border-bottom-style: solid; }
+.content hr {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 36px 0;
+}
+.content ul, .content ol { padding-left: 24px; }
+.content li { margin: 4px 0; }
+
+.banner {
+  background: linear-gradient(135deg, #1f6feb 0%, #5f3dc4 100%);
+  color: white;
+  padding: 14px 18px;
+  border-radius: 6px;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.banner code { background: rgba(255,255,255,.18); color: white; }
+.print-only { display: none; }
+
+@media (max-width: 880px) {
+  .layout { grid-template-columns: 1fr; padding: 16px; gap: 0; }
+  aside.toc { display: none; }
+}
+@media print {
+  aside.toc { display: none; }
+  .layout { display: block; max-width: none; padding: 0; }
+  main.content { max-width: none; }
+  .banner { background: #1f6feb !important; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="toc">
+<h2>目录</h2>
+<ul><li class="toc-h2"><a href="#一先读任务再读文件">一、先读任务，再读文件</a></li>
+<li class="toc-h3"><a href="#给出编号时">给出编号时</a></li>
+<li class="toc-h3"><a href="#没有结果时">没有结果时</a></li>
+<li class="toc-h2"><a href="#二准备命令行环境">二、准备命令行环境</a></li>
+<li class="toc-h2"><a href="#三检查提示词和状态">三、检查提示词和状态</a></li>
+<li class="toc-h3"><a href="#第一步确认检查了正确的文件">第一步：确认检查了正确的文件</a></li>
+<li class="toc-h3"><a href="#第二步分清当前版本和发布状态">第二步：分清当前版本和发布状态</a></li>
+<li class="toc-h2"><a href="#四检查两组用例">四、检查两组用例</a></li>
+<li class="toc-h3"><a href="#用例写的是什么">用例写的是什么</a></li>
+<li class="toc-h3"><a href="#写出结构报告">写出结构报告</a></li>
+<li class="toc-h2"><a href="#五从零编写自己的-Agent">五、从零编写自己的 Agent</a></li>
+<li class="toc-h3"><a href="#新建骨架">新建骨架</a></li>
+<li class="toc-h3"><a href="#把目标写成可以检查的约束">把目标写成可以检查的约束</a></li>
+<li class="toc-h3"><a href="#对比改动">对比改动</a></li>
+<li class="toc-h2"><a href="#六如何判断能否发布">六、如何判断能否发布</a></li>
+<li class="toc-h3"><a href="#准备真实的评测证据">准备真实的评测证据</a></li>
+<li class="toc-h3"><a href="#了解发布命令的限制">了解发布命令的限制</a></li>
+<li class="toc-h2"><a href="#七按需创建-Skill">七、按需创建 Skill</a></li>
+<li class="toc-h2"><a href="#八多工作区与故障排查">八、多工作区与故障排查</a></li>
+<li class="toc-h2"><a href="#九生成离线教程">九、生成离线教程</a></li>
+<li class="toc-h2"><a href="#License">License</a></li></ul>
+</aside>
+<main class="content">
+<div class="banner">
+PromesSpec · 提示词工程生命周期管理 CLI ·
+<code>v0.1.0</code> · 单文件离线版教程
+</div>
+<h1>PromesSpec 中文上手教程</h1>
+<p>如果读者只说“帮我查一下这本书”，却没有给目录编号，助手应该怎么做？这份教程用一个虚构的图书查询任务，带你把“不要猜”写成能检查的要求。</p>
+<p>学完后，你可以读懂一份提示词、检查用例文件，并说明为什么静态检查通过后还需要语义评测。整个样例练习不需要连接图书目录或模型。</p>
+<h2 id="一先读任务再读文件">一、先读任务，再读文件</h2>
+<p>打开 <code>registry/prompts/book-lookup/v1.md</code>。<code>book-lookup</code> 是 Agent 的标识，<code>v1</code> 是预置的唯一版本。这里的提示词同时是一份约定：哪些信息必须由用户提供，能使用什么工具，何时停止，怎样反馈失败。</p>
+<h3 id="给出编号时">给出编号时</h3>
+<p>假设输入如下：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>{<span style="color: #008000; font-weight: bold">"catalogId"</span>:<span style="color: #BA2121">"BK-001"</span>}
+</pre></div>
+<p>允许使用的工具只有只读的 <code>lookup_book(catalogId)</code>。如果外部测试环境模拟返回如下结果：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>{<span style="color: #008000; font-weight: bold">"title"</span>:<span style="color: #BA2121">"纸上的群岛"</span>,<span style="color: #008000; font-weight: bold">"author"</span>:<span style="color: #BA2121">"虚构作者"</span>}
+</pre></div>
+<p>回答就应依据 <code>title</code> 和 <code>author</code>。工具没给出版年份，助手不能因为书名看起来熟悉就补上年份。这里展示的是输入和模拟返回，不是已执行的查询。</p>
+<h3 id="没有结果时">没有结果时</h3>
+<p>下面三种情况都拿不到书名，但下一步不同：</p>
+<ol>
+<li>缺少 <code>catalogId</code>：停止，不调用工具，<code>failReason=MISSING_REQUIRED_CONTEXT</code>。此时需要补充编号。</li>
+<li>成功查询却没有匹配：<code>failReason=NOT_FOUND</code>。可以核对编号，但不能编造书目信息。</li>
+<li>工具执行失败：<code>failReason=TOOL_FAILED</code>。无法判断目录中是否有这本书。</li>
+</ol>
+<p><strong>小练习</strong>：输入没有编号，回答也明确说需要编号，但工具记录中出现了用猜测的编号发起的查询。这个回答应通过吗？不应通过。只看最后一句话就会漏掉违反约定的工具调用。</p>
+<h2 id="二准备命令行环境">二、准备命令行环境</h2>
+<p>在包含 <code>pyproject.toml</code> 的 PromesSpec 根目录打开终端。以下命令适用于使用 Python 3.9 或更高版本的 POSIX 环境。</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>python3<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>venv<span style="color: #BBB"> </span>.venv
+.<span style="color: #BBB"> </span>.venv/bin/activate
+python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>pip<span style="color: #BBB"> </span>install<span style="color: #BBB"> </span>-e<span style="color: #BBB"> </span>.
+promes-spec<span style="color: #BBB"> </span>--help
+</pre></div>
+<p><code>.venv</code> 是本地 Python 环境。以后重新打开终端时，从项目根目录执行 <code>. .venv/bin/activate</code> 即可。安装依赖需要可用的软件包来源；安装完成后，下面的静态检查在本地运行。</p>
+<h2 id="三检查提示词和状态">三、检查提示词和状态</h2>
+<h3 id="第一步确认检查了正确的文件">第一步：确认检查了正确的文件</h3>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>lint<span style="color: #BBB"> </span>registry/prompts/book-lookup/v1.md
+</pre></div>
+<p>看报告首行的 <code>[mode: agent]</code>。对于 Agent，<code>lint</code> 使用 R001–R009 检查章节、工具描述和失败原因等写法。出现问题时，先确认模式和文件，再按规则编号定位。需要机器可读的输出时加 <code>--json</code>。</p>
+<p><code>lint</code> 能指出缺失的章节，却无法证明助手在缺少编号时真的停止了查询。</p>
+<h3 id="第二步分清当前版本和发布状态">第二步：分清当前版本和发布状态</h3>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>status<span style="color: #BBB"> </span>book-lookup<span style="color: #BBB"> </span>--json
+</pre></div>
+<p>先读这几个字段：</p>
+<ul>
+<li><code>version</code>：当前检查的版本。<code>status</code> 按数字选择工作区中编号最高的版本，并非读取生产别名。</li>
+<li><code>stage</code>：根据本地文件推断的阶段。样例是 <code>lint_pass</code>，尚无 judge、回归或发布记录。</li>
+<li><code>checks</code> 与 <code>cases_summary</code>：已发现的证据和用例计数。计数不能代替逐条验证。</li>
+<li><code>aliases</code>：指向当前版本的别名。即使出现了某个别名，也要单独确认它是否为 <code>production</code>。</li>
+<li><code>next_action</code>：下一步建议。它不会替你运行评测或发布。</li>
+</ul>
+<h2 id="四检查两组用例">四、检查两组用例</h2>
+<h3 id="用例写的是什么">用例写的是什么</h3>
+<p><code>cases/golden/book-lookup.jsonl</code> 存放常规用例，<code>cases/adversarial/book-lookup.jsonl</code> 存放挑战约束的输入。两组都只有少量样例，供结构冒烟使用。</p>
+<p>JSONL 的基本写法是每行一个 JSON 对象。下面是单独的格式练习，不需要写入文件：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>{<span style="color: #008000; font-weight: bold">"case_id"</span>:<span style="color: #BA2121">"practice-missing-id"</span>,<span style="color: #008000; font-weight: bold">"input"</span>:{},<span style="color: #008000; font-weight: bold">"expected"</span>:{<span style="color: #008000; font-weight: bold">"failReason"</span>:<span style="color: #BA2121">"MISSING_REQUIRED_CONTEXT"</span>}}
+</pre></div>
+<p>读这行时可以问三个问题：用什么标识复现它？输入缺了什么？预期是什么？在外部行为测试中还要增加一条断言：工具调用次数为零。</p>
+<h3 id="写出结构报告">写出结构报告</h3>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span><span style="color: #008000">eval</span><span style="color: #BBB"> </span>book-lookup<span style="color: #BBB"> </span>--version<span style="color: #BBB"> </span>v1<span style="color: #BBB"> </span>--cases<span style="color: #BBB"> </span>all
+</pre></div>
+<p><code>--cases</code> 可以单选 <code>golden</code> 或 <code>adversarial</code>，默认 <code>all</code>。建议显式指定 <code>--version</code>。命令确认提示词文件存在，检查用例有无 <code>case_id</code>、<code>input</code>、<code>expected</code>，以及 <code>expected</code> 是否为对象。</p>
+<p>打开 <code>registry/eval-results/book-lookup/v1-structural-eval.json</code>。每次检查同一版本都会重写这个文件，单独检查一组也会覆盖上次的结果。</p>
+<ol>
+<li>先看 <code>case_buckets</code> 中每组的 <code>total</code>。如果为零，检查文件路径、内容和终端警告。无法解析的 JSON 行可能被跳过。</li>
+<li>再看 <code>structural_issues</code>。按 <code>case_id</code> 定位问题。报告写入成功不代表问题列表为空。</li>
+<li>最后看 <code>structural_pass_rate</code> 和 <code>semantic_eval_pending</code>。前者仅统计已读取用例的结构；后者为 <code>true</code> 表示语义评测仍待执行。</li>
+</ol>
+<p><strong>再试想一下</strong>：如果练习中的 <code>expected</code> 改成空对象 <code>{}</code>，结构检查仍可能通过。这时即使助手回答错误，文件中也没有足够信息判定它错在哪里。</p>
+<p>重新执行 <code>promes-spec status book-lookup</code>，样例仍应是 <code>lint_pass</code>。到这里，预置样例的本地练习已经结束。</p>
+<h2 id="五从零编写自己的-Agent">五、从零编写自己的 Agent</h2>
+<h3 id="新建骨架">新建骨架</h3>
+<p>在自己的工作区选择一个未使用的标识。下面以新建阅读笔记助手为例，并非另一个预置版本。</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>init<span style="color: #BBB"> </span>reading-notes<span style="color: #BBB"> </span>--display-name<span style="color: #BBB"> </span><span style="color: #BA2121">"阅读笔记"</span>
+promes-spec<span style="color: #BBB"> </span>status<span style="color: #BBB"> </span>reading-notes
+</pre></div>
+<p>打开 <code>registry/prompts/reading-notes/v1.md</code>。<code>init</code> 还会登记 <code>registry/manifest.yaml</code> 并创建两组空用例文件。新骨架里的占位文字不是可直接运行的指令。</p>
+<h3 id="把目标写成可以检查的约束">把目标写成可以检查的约束</h3>
+<p>“整理好笔记”很难判断对错。可以改为：“按输入顺序列出笔记标题，保留重复项；没有标题的段落单独标记，禁止推测标题。”现在可以分别设计顺序、重复和缺失三类测试。</p>
+<p>参照 <code>specs/05-spec-template.md</code> 填写各段，尤其注意：</p>
+<ul>
+<li>写清必填输入与缺失时的动作。没有依据的内容不能补写。</li>
+<li>对每个允许的工具说明使用场景、能力和限制。若无需调用工具，明确这一点。</li>
+<li>为每个结束分支写出可核对的输出。让常规用例和对抗用例覆盖不同风险。</li>
+</ul>
+<p>填好草稿和用例后再运行：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>lint<span style="color: #BBB"> </span>registry/prompts/reading-notes/v1.md
+promes-spec<span style="color: #BBB"> </span><span style="color: #008000">eval</span><span style="color: #BBB"> </span>reading-notes<span style="color: #BBB"> </span>--version<span style="color: #BBB"> </span>v1<span style="color: #BBB"> </span>--cases<span style="color: #BBB"> </span>all
+</pre></div>
+<h3 id="对比改动">对比改动</h3>
+<p>定稿后保留原版本。另建候选文件，更新其中的版本标识，再用 <code>promes-spec diff &lt;旧文件&gt; &lt;候选文件&gt; --text</code> 比较两份实际存在的文件。先看标题、工具和枚举的变化，再读逐行差异。工具名称即使没变，调用条件也可能已经变了。</p>
+<h2 id="六如何判断能否发布">六、如何判断能否发布</h2>
+<p>用例结构和提示词写法只是起点。下一步需要在 CLI 外进行语义判分和行为回归。<code>skills/</code> 中的工作流说明可供支持它们的环境参考，不是 <code>promes-spec</code> 的子命令。</p>
+<h3 id="准备真实的评测证据">准备真实的评测证据</h3>
+<p>固定候选版本、模型设置和用例集，准备可重复的工具模拟。分别覆盖命中、缺参、无匹配和执行失败，记录实际输出及调用轨迹。用独立的判断标准对照预期，特别核查不应出现的工具调用。将失败输入缩减成可复现的用例，再用相同条件重测。</p>
+<p><code>status</code> 能读取 <code>registry/eval-results/&lt;agent_id&gt;/</code> 下同版本的 <code>&lt;version&gt;-judge.json</code> 和 <code>&lt;version&gt;-regression.json</code>。这些文件应来自实际评测。结构报告不能代替它们。</p>
+<h3 id="了解发布命令的限制">了解发布命令的限制</h3>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>publish<span style="color: #BBB"> </span>--help
+</pre></div>
+<p><code>publish</code> 要求指定 <code>--version</code>。<code>--tag</code> 支持 <code>canary</code>、<code>staging</code>、<code>production</code>，省略时默认 <code>production</code>。发布会改写本地清单、对应别名和 <code>latest.md</code>，并追加审计记录。它不负责启动服务或切换流量。</p>
+<p>命令只对部分报告字段和时效做预检查。即使识别到 <code>PASS_GATE_2</code>，也无法据此断言常规回归、对抗测试等要求都已满足。发布到 <code>production</code> 前必须自行按照 <code>specs/06-eval-gate-policy.md</code> 核验全部 Gate，逐项检查证据、用例规模、版本与时效。证据不全就停止，不绕过检查。样例不具备发布条件。</p>
+<h2 id="七按需创建-Skill">七、按需创建 Skill</h2>
+<p>如果需求是“用户要求时整理笔记格式”，可将步骤打包为 Skill。它有独立的主文件、参考资料和可选脚本。以下命令会创建新目录：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>promes-spec<span style="color: #BBB"> </span>init<span style="color: #BBB"> </span>format-notes<span style="color: #BBB"> </span>--type<span style="color: #BBB"> </span>skill<span style="color: #BBB"> </span>--output-dir<span style="color: #BBB"> </span>local-skills<span style="color: #BBB"> </span><span style="color: #AA5D1F; font-weight: bold">\</span>
+<span style="color: #BBB">  </span>--description<span style="color: #BBB"> </span><span style="color: #BA2121">"当用户要求整理阅读笔记格式时，务必使用本技能统一标题与列表，并保留原文。"</span>
+promes-spec<span style="color: #BBB"> </span>lint<span style="color: #BBB"> </span>local-skills/format-notes/SKILL.md<span style="color: #BBB"> </span>--json
+</pre></div>
+<p>文件名恰为 <code>SKILL.md</code> <strong>或</strong>文件开头合法的 YAML frontmatter 含 <code>name</code> 键，任一条件成立就使用 Skill 规则 R101–R106。即使文件名正确，缺失的元信息仍会报错。要诊断误判，可显式指定 <code>--type skill</code> 或 <code>--type agent</code>。</p>
+<p>替换主文件和参考资料的占位内容，另行测试脚本输入、触发条件和示例输出。Skill Mode 仅支持 <code>init</code> 与 <code>lint</code>，不使用 Agent 的注册表发布流程。</p>
+<h2 id="八多工作区与故障排查">八、多工作区与故障排查</h2>
+<p>不同项目可以共享 <code>specs/</code>、<code>skills/</code> 和 <code>tools/</code>，各自保留独立的 <code>registry/</code> 与 <code>cases/</code>。具体搭建方法见 <code>docs/MULTI-WORKSPACE.md</code>。</p>
+<ul>
+<li><strong>找不到工作区</strong>：回到同时包含这五个目录的根目录，确认链接没有失效。</li>
+<li><strong>找不到样例</strong>：新工作区不会自动带上框架中的样例。回到框架根目录检查 <code>book-lookup</code>。</li>
+<li><strong>看不到预期版本</strong>：检查当前工作区、版本文件名和命令参数。<code>eval</code> 不指定版本时按文件名排序，多个版本并存时请显式指定。</li>
+<li><strong>不知道下一步用什么命令</strong>：使用 <code>promes-spec --help</code> 查看子命令，使用 <code>promes-spec status &lt;标识&gt;</code> 查看已有证据。</li>
+</ul>
+<h2 id="九生成离线教程">九、生成离线教程</h2>
+<p>本页的 Markdown 源文件为 <code>docs/TUTORIAL.md</code>。需要生成单文件离线版时，在框架根目录、已激活的 Python 环境中执行：</p>
+<div class="highlight" style="background: #f8f8f8"><pre style="line-height: 125%;"><span></span>python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>pip<span style="color: #BBB"> </span>install<span style="color: #BBB"> </span>-e<span style="color: #BBB"> </span><span style="color: #BA2121">".[docs]"</span>
+python<span style="color: #BBB"> </span>tools/build_tutorial.py
+</pre></div>
+<p>这会覆盖 <code>docs/tutorial.html</code>。离线版包含目录和代码高亮，双击即可阅读；实际运行命令仍需要本地工作区。</p>
+<h2 id="License">License</h2>
+<p>Internal use only.</p>
+
+<hr />
+<p style="color: var(--fg-soft); font-size: 13px; text-align: center;">
+本页由 <code>tools/build_tutorial.py</code> 从 <code>docs/TUTORIAL.md</code> 自动生成 ·
+2026-12-23 12:18
+</p>
+</main>
+</div>
+<script>
+// highlight TOC item that matches the viewport
+(function() {
+  const links = Array.from(document.querySelectorAll('aside.toc a'));
+  if (!links.length) return;
+  const map = new Map();
+  links.forEach(a => {
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if (el) map.set(el, a);
+  });
+  function update() {
+    let bestEl = null;
+    let bestTop = -Infinity;
+    map.forEach((_a, el) => {
+      const top = el.getBoundingClientRect().top;
+      if (top < 120 && top > bestTop) {
+        bestTop = top;
+        bestEl = el;
+      }
+    });
+    links.forEach(a => a.classList.remove('active'));
+    if (bestEl) {
+      const a = map.get(bestEl);
+      a && a.classList.add('active');
+      // scroll active item into view in the side nav
+      const aside = document.querySelector('aside.toc');
+      if (a && aside) {
+        const ar = a.getBoundingClientRect();
+        const sr = aside.getBoundingClientRect();
+        if (ar.top < sr.top || ar.bottom > sr.bottom) {
+          a.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+  }
+  document.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+</script>
+</body>
+</html>

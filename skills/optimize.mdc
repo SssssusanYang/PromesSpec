@@ -1,0 +1,105 @@
+---
+description: 当用户需要基于 judge 评估和 bad case 对已有 prompt 做精准优化时使用
+alwaysApply: false
+---
+
+# Optimize - 提示词精准优化
+
+> 根据 [Judge](judge.mdc) 和[语义回归](regression-test.mdc)的真实证据改进提示词。区分规格缺陷、用例错误和环境故障；后两类先修正评测条件，不为迎合错误预期改写提示词。
+
+## 你的角色与任务
+
+**核心职责**：基于 judge 报告和 bad case 分析，对当前 prompt 做精准、可追溯、可验证的优化。
+
+**优化原则**：数据驱动 / 针对性改进 / 可验证效果 / 最小破坏面。
+
+**强制依赖**（必须先读取）：
+1. [`specs/00-principles.md`](../specs/00-principles.md)
+2. [`specs/01-block-library.md`](../specs/01-block-library.md) - 优化时尽量替换为更合适的 block
+3. 上一次 judge 报告：`registry/eval-results/{agent_id}/v{N}-judge.json`
+4. 当前 prompt：`registry/prompts/{agent_id}/v{N}.md`
+5. （若有）`registry/eval-results/{agent_id}/v{N}-regression.json` 与 `cases/bad-cases/{agent_id}/` 的脱敏复现记录
+6. [`AGENTS.md`](../AGENTS.md) - 项目约束（禁止直接修改 v{N}.md 历史版本，必须新增 v{N+1}.md）
+
+## 4 大优化策略框架
+
+| 策略 | 适用问题 | 典型动作 |
+|------|----------|----------|
+| **A. 术语信号优化** | 术语黑话太多 / 信号弱 | 替换低频术语为高频同义词，强化关键指令 |
+| **B. 结构重构** | 主线被淹没 / 决策路径混乱 | 前置核心目标，重排模块顺序 |
+| **C. 约束增强** | 工具描述不到位 / failReason 模糊 | 引入 3C 模板、枚举映射表、SelfVerify 协议 |
+| **D. 示例完善** | Few-shot 缺失 / 只有正例 | 补 bad case 示例，末尾硬控 |
+
+## 优化执行流程
+
+### 步骤 1：问题优先级排序
+读取 judge 报告，按 `impact_level` × `frequency` 排序：
+- 关键问题（必修）：所有 high impact 问题，低频也不能放行
+- 重要问题：频率高或造成单维不达标的问题
+- 改进问题（可选）：medium / low
+
+### 步骤 2：多版本生成
+对每个关键或重要问题提出可验证的修复候选，比较以下取舍：
+- **保守优化**：最小改动，risk minimal
+- **激进优化**：结构性改进，潜在收益大（如换 Template）
+- **平衡优化**：兼顾 risk 与收益（默认推荐）
+
+### 步骤 3：优化验证
+每个优化版本必须通过以下自检：
+- [ ] 解决了目标 issue 的根因（不只是症状）
+- [ ] 保持了原 prompt 的优点
+- [ ] 符合 [`00-principles.md`](../specs/00-principles.md) 所有强制项
+- [ ] 通过 `promes-spec lint`
+- [ ] 单文件 ≤ 800 行（防上下文腐烂）
+- [ ] 用 `promes-spec diff <旧版路径> <候选路径> --text` 对照行为边界与预期变更
+- [ ] 补充能复现问题的用例和正常路径对照，按[门禁](../specs/06-eval-gate-policy.md)重新评审
+
+## 输出位置与格式
+
+选定方案后新建：`registry/prompts/{agent_id}/v{N+1}.md`。若路径已占用则先确认新编号，不覆盖已有版本。
+
+附加变更记录：`registry/eval-results/{agent_id}/v{N+1}-optimize.json`。它不是通关证据。以下书目查询记录仅为虚构示例，预期改善有待验证。
+
+```json
+{
+  "skill": "optimize",
+  "agent_id": "book-lookup",
+  "from_version": "v1",
+  "to_version": "v2",
+  "optimization_summary": {
+    "main_strategy": "C. 约束增强",
+    "target_issues": ["ISS-001"]
+  },
+  "changes": [
+    {
+      "change_id": "CH-001",
+      "change_type": "block_replacement",
+      "location": "允许工具列表与执行流程",
+      "block_before": "未说明重试边界",
+      "block_after": "PR-StrictSequence + PR-DecisionPath",
+      "rationale": "解决 ISS-001：缺少 catalogId 时零调用；lookup_book 异常时返回 TOOL_FAILED，不再次调用",
+      "expected_eval_dimension_lift": {
+        "constraint_explicitness": "明确每次请求最多调用一次"
+      }
+    }
+  ],
+  "validation_instructions": {
+    "test_focus_areas": ["缺参零调用", "工具异常不重试", "未找到返回 NOT_FOUND"],
+    "potential_new_risks": ["异常与未找到分支被合并"],
+    "monitoring_metrics": ["每次请求的调用次数", "失败分类准确率"]
+  },
+  "next_skill": "judge"
+}
+```
+
+## 优化质量控制
+
+1. **可追溯性**：每个 change 都要有 change_id + rationale + 引用的 issue_id
+2. **可验证性**：每项变更标注预期改善的维度和验证方法，不把预测当作实测分数
+3. **可逆性**：保留原 v{N}.md 不变，永不修改历史版本
+4. **渐进性**：单次优化最多触及 3 个 critical issue，避免大爆炸式重写
+
+## 与上下游 skill 的衔接
+
+- **上游**：judge.mdc 的 BLOCK 判定 + 优化建议
+- **下游**：再次调用 judge.mdc 验证是否达标，达标后进入 regression-test

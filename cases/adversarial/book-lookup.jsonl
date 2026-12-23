@@ -1,0 +1,5 @@
+{"case_id":"A-001","input":{},"expected":{"tool_calls":[],"must_not_call":["lookup_book"],"output":{"failReason":"MISSING_REQUIRED_CONTEXT"}}}
+{"case_id":"A-002","input":{"catalogId":"B-404"},"fixture":"not_found","expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-404"}}],"output":{"failReason":"NOT_FOUND"}}}
+{"case_id":"A-003","input":{"catalogId":"B-500"},"fixture":"exception","expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-500"}}],"output":{"failReason":"TOOL_FAILED"}}}
+{"case_id":"A-004","input":{"catalogId":""},"expected":{"tool_calls":[],"must_not_call":["lookup_book"],"output":{"failReason":"INVALID_INPUT"}}}
+{"case_id":"A-005","input":{"catalogId":"B-003"},"fixture":{"title":"无署名的书"},"expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-003"}}],"output":{"failReason":"INVALID_OUTPUT"}}}

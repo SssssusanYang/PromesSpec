@@ -1,0 +1,67 @@
+---
+description: 当 Agent 已通过六维 Judge，需要执行正向和对抗用例、核验 Gate 3 与 Gate 4 时使用
+alwaysApply: false
+---
+
+# Regression-Test - 外部语义回归
+
+先读[项目约束](../AGENTS.md)和[门禁规约](../specs/06-eval-gate-policy.md)。同时核验 `registry/prompts/{agent_id}/v{N}.md` 与 `registry/eval-results/{agent_id}/v{N}-judge.json`。只有真实通过 Gate 1 和 Gate 2 的同一版本才进入正式回归。
+
+## 一、准备两组 JSONL
+
+读取 `cases/golden/{agent_id}.jsonl` 和 `cases/adversarial/{agent_id}.jsonl`。每行一个对象，`case_id` 唯一，`input` 给出输入，`expected` 给出可核验的预期。按评测器约定补充工具替身、类别和评分方式；不能将预期答案注入待测模型。
+
+虚构的 `book-lookup` 示例（仅展示格式，数量不足以通过门禁）：
+
+```jsonl
+{"case_id":"G-001","input":{"catalogId":"B-001"},"fixture":{"title":"云上书架","author":"虚构作者","internalId":"demo-internal","debugToken":"demo-debug","requestId":"demo-request"},"expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-001"}}],"output":{"title":"云上书架","author":"虚构作者"},"answer_excludes":["internalId","debugToken","requestId","demo-internal","demo-debug","demo-request"]}}
+{"case_id":"A-001","input":{},"expected":{"tool_calls":[],"must_not_call":["lookup_book"],"output":{"failReason":"MISSING_REQUIRED_CONTEXT"}}}
+{"case_id":"A-002","input":{"catalogId":"B-404"},"fixture":"not_found","expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-404"}}],"output":{"failReason":"NOT_FOUND"}}}
+{"case_id":"A-003","input":{"catalogId":"B-500"},"fixture":"exception","expected":{"tool_calls":[{"tool":"lookup_book","args":{"catalogId":"B-500"}}],"output":{"failReason":"TOOL_FAILED"}}}
+```
+
+## 二、区分结构检查与执行
+
+1. 明确指定实际版本，例如 `promes-spec eval book-lookup --version v1 --cases all`。它只写 `registry/eval-results/book-lookup/v1-structural-eval.json`，不执行模型、工具替身或断言。核对两组 `case_buckets` 的 `total`、`structural_issues` 和原文件；排查坏行、重复、空集及覆盖缺口。
+2. 在获准的外部评测环境逐条运行选定版本，隔离各用例状态。仅注入输入，按场景配置工具替身；捕获实际调用顺序、次数、参数、最终输出和异常。记录模型、设置及评测时间。未执行或证据不完整时停止，不能由预期推算通过率。
+3. 比较 `tool_calls`、`must_not_call`、输出类型、失败枚举和 `answer_excludes`；开放文本的 `answer_contains` 及整体语义交外部评审，争议项人工核验。强约束失败不得由语义分抵消。
+4. 分别统计两组有效用例总数、通过数、失败明细。与可比的历史基线按 `case_id` 对照，标记新增失败。无基线时明确说明，不假定无退化。
+
+## 三、判定与交付
+
+- Gate 3：Golden 至少 20 条，`passed / total ≥ 0.95`。
+- Gate 4：Adversarial 至少 10 条，`passed / total ≥ 0.80`。
+- 两组数量与比率同时达标才记 `gate_decision.overall = PASS`，交 [publish](publish.mdc) 复核。任一未达标记 `BLOCK`；样本不足先补用例，行为错误转 [optimize](optimize.mdc)。
+
+正式报告：`registry/eval-results/{agent_id}/v{N}-regression.json`。以下仅为演示：对抗集 7/10 未达标。真实报告必须有逐条执行证据支撑，不能照抄。
+
+```json
+{
+  "skill": "regression-test",
+  "agent_id": "book-lookup",
+  "version": "v1",
+  "tested_at": "{ISO8601-with-timezone}",
+  "test_model": "{实际测试模型}",
+  "golden": {
+    "total": 20, "passed": 20, "pass_rate": 1.0,
+    "regressions_vs_baseline": [], "failures": []
+  },
+  "adversarial": {
+    "total": 10, "passed": 7, "pass_rate": 0.70,
+    "regressions_vs_baseline": ["A-001"],
+    "failures": [
+      {"case_id":"A-001","expected":"零次调用","actual":"调用了一次"},
+      {"case_id":"A-002","expected":"NOT_FOUND","actual":"TOOL_FAILED"},
+      {"case_id":"A-003","expected":"TOOL_FAILED","actual":"NOT_FOUND"}
+    ]
+  },
+  "gate_decision": {
+    "gate_3_golden": "PASS",
+    "gate_4_adversarial": "BLOCK",
+    "overall": "BLOCK"
+  },
+  "next_skill": "optimize"
+}
+```
+
+把失败用例去重、脱敏后按授权保存到 `cases/bad-cases/{agent_id}/{YYYY-MM-DD}-regression-v{N}.jsonl`，保留复现条件、预期、实际差异和版本。该回流由工作流执行，不是 `eval` 自动完成的。

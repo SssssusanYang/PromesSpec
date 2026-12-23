@@ -1,0 +1,39 @@
+---
+description: 当用户要求将已通过 Gate 1–4 的 Agent 版本发布到指定注册表别名时使用
+alwaysApply: false
+---
+
+# Publish - 核验并委托 CLI 发布
+
+依据[项目约束](../AGENTS.md)和[门禁规约](../specs/06-eval-gate-policy.md)。本工作流负责核验、确认和报告；注册状态只交给 [publish CLI](../tools/promes_spec/publish.py) 更新。禁止手工改写 manifest、aliases、`latest.md`、审计记录或评测结论。
+
+## 一、发布前人工核验
+
+确认 `agent_id`、`v{N}`、目标别名及预期变化。用 `promes-spec status <agent_id> --json` 查看当前导航信息，并只读核对 `registry/manifest.yaml`、`registry/aliases.yaml` 的原值。`status` 关注最高编号版本，不能代替对指定版本的逐项核验。
+
+1. **Gate 1**：目标文件 `registry/prompts/{agent_id}/v{N}.md` 存在且与评测时一致。运行 `promes-spec lint <版本文件> --json`，核对 error、warn 及规约中的人工项。确认结构检查没有缺失、坏行或空集。
+2. **Gate 2**：读取 `registry/eval-results/{agent_id}/v{N}-judge.json`。核对 `gate_decision == "PASS_GATE_2"`、`quality_assessment.overall_score ≥ 0.85`、六维各自达标、无高影响关键问题。复算分数并核实证据来源。
+3. **Gate 3 和 Gate 4**：读取 `registry/eval-results/{agent_id}/v{N}-regression.json`。要求两组及 `gate_decision.overall` 均为 `PASS`。复核实际执行明细、Golden ≥ 20 条且通过率 ≥ 95%、Adversarial ≥ 10 条且通过率 ≥ 80%。
+4. **证据时效**：比对两份报告的标识、版本、被测内容、用例和评测环境。分别核实 `judged_at` 与 `tested_at` 带时区、非未来、距今不足 7 天。任一不满足即停止，要求重新评审或回归；禁止只改时间戳。
+
+CLI 对报告只做部分检查。即使它接受某份报告，也不能免除上述复核。`promes-spec eval book-lookup --version v1` 只写 `registry/eval-results/book-lookup/v1-structural-eval.json`，不能代替 Judge 或语义回归。
+
+## 二、明确确认后执行
+
+支持 `canary`、`staging`、`production` 三种别名。它们只是注册表标签，不代表自动分流、影子流量或部署。所有标签都可能改变共享的最新版本记录；确认用户了解原值与目标值，生产发布必须再次明确确认。不要代答 CLI 的确认提示。
+
+命令格式（替换占位符后执行，明确指定标签）：
+
+```text
+promes-spec publish <agent_id> --version v<N> --tag <tag>
+```
+
+CLI 负责记录版本、设置指定别名、更新 `latest.md` 副本并追加 `registry/audit.log`。禁止把这些步骤拆成手写文件操作。用户取消或执行失败时立即停止，检查是否有部分写入并报告，不假定原子性或自动回滚。
+
+## 三、验证与交付
+
+成功后只读核对目标别名、清单版本、`latest.md` 内容及对应审计记录。向用户报告实际状态、前后版本、目标标签、两份语义报告路径、关键指标和主要差异。需要变更摘要时从版本差异和优化记录生成，随回复交付，不额外覆盖注册表文件。
+
+## 四、例外与回退
+
+先确认已知稳定版本与具体环境，优先走正常复核及同一 CLI。仅在[门禁规约](../specs/06-eval-gate-policy.md)允许且用户明确授权的例外中使用 `--force --reason "<已批准的原因>"`。说明它会跳过检查并可能跳过交互确认；执行后核对 `FORCE_PUBLISH` 审计记录。不自动改动其他别名，实际服务回退需部署侧另行确认。

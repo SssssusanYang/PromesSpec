@@ -1,0 +1,47 @@
+---
+description: 当用户想了解 Agent 的生命周期状态、确定下一步或明确要求串联创建、评审、回归与发布时使用
+alwaysApply: false
+---
+
+# Lifecycle - Agent 生命周期导航
+
+根据[项目约束](../AGENTS.md)、[状态机](../tools/promes_spec/status.py)和[门禁规约](../specs/06-eval-gate-policy.md)读状态、给出下一步，并只在明确授权时编排。这里的六个子流程是工作流说明，不是六个同名 CLI 子命令。独立的 `SKILL.md` 采用 [Skill 模式](../specs/07-skill-mode-rules.md)，不走 Agent 版本状态机。
+
+## 一、读取状态
+
+1. 确认 `agent_id`。若用户未指定，只读列出 `registry/manifest.yaml` 中 `agents` 的键供选择；没有已注册条目时提示可用 [bootstrap](bootstrap.mdc)，不擅自新建。
+2. 在正确工作区运行 `promes-spec status <agent_id> --json`，例如 `promes-spec status book-lookup --json`。命令不可用或失败时指出实际阻塞，不臆测阶段。
+3. 使用返回的 `version`、`stage`、`stage_index`、`checks`、`blocked_by`、`aliases`、`cases_summary` 和 `next_action` 组织回复。按实际数组展示检查项，无需假定固定数量。CLI 选择最高数字编号的 `v{N}.md`，不是任意草稿或生产别名对应版本。
+
+## 二、解读导航
+
+| 阶段 | 含义 | 常见下一步 |
+|---|---|---|
+| `empty` | 尚无编号版本 | [bootstrap](bootstrap.mdc) 初始化 |
+| `has_spec` | 检测到骨架，尚未形成实质草稿 | [generate](generate.mdc) 比较三种策略 |
+| `has_draft` | 有实质草稿，静态检查未通过 | `promes-spec lint <版本文件> --json` |
+| `lint_pass` | 静态检查通过，待评审 | [judge](judge.mdc) 六维打分 |
+| `has_judge` | 报告缺分或综合分不足 | 补评审或 [optimize](optimize.mdc) |
+| `judge_pass` | 综合分达标，回归缺失或未通过 | [regression-test](regression-test.mdc) 或优化 |
+| `regression_pass` | 有通过结论，待复核时效与发布 | 过期重评，否则 [publish](publish.mdc) |
+| `published` | 已有别名指向该版本 | 核对具体别名，收集后续反馈 |
+
+以下为回复模板，`stage_index` 从 0 开始，展示时加 1：
+
+```text
+{agent_id} @ {version 或尚无版本} — {stage}（{序号}/8）
+检查：{按 checks 实际列出结果与详情}
+用例：{两组计数}；当前版本别名：{aliases}
+下一步：{next_action.skill 及 reason，若无则说明}
+阻塞：{blocked_by 非空时列出}
+人工复核：{尚待确认的证据与条件}
+```
+
+CLI 给出导航，不是审批。骨架识别是启发式的；有 TODO 要先补齐。`cases_summary` 不是有效样本量或通过率；检测到某个别名不代表已部署到生产。状态判断与正式门槛有差异时如实转述两者，按更严格的门禁复核。
+
+## 三、按授权编排
+
+1. 状态查询默认只读；用户明确要求执行单步时，只处理该步。用户明确要求串联时，按 `next_action` 选择相应工作流，逐步确认并报告交付物。
+2. 完成一步后重新运行带 `agent_id` 的 `status`。若状态未变、证据不足、执行条件缺失或 Gate 失败，停止并说明需处理的具体文件、失败项与建议，不循环猜测或跳关。
+3. `promes-spec eval book-lookup --version v1` 只写 `registry/eval-results/book-lookup/v1-structural-eval.json`。同目录的 `v1-judge.json` 与 `v1-regression.json` 需外部语义评测。没有外部执行结果时停在待评测阶段。
+4. 发布前独立验证 Gate 1–4、两份报告时效、目标版本及标签，按 [publish](publish.mdc) 确认后委托 CLI。禁止直接改写清单或别名。达到用户指定的终点即停止。

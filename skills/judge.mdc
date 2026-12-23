@@ -1,0 +1,76 @@
+---
+description: 当用户需要对 Agent 提示词进行六维质量评审、定位失败原因并判断 Gate 2 时使用
+alwaysApply: false
+---
+
+# Judge - 六维质量评审
+
+依据[项目约束](../AGENTS.md)、[设计原则](../specs/00-principles.md)和[门禁规约](../specs/06-eval-gate-policy.md)进行外部语义评审。`promes-spec eval` 不调用评审模型，不生成 Judge 报告。
+
+## 工作流
+
+1. 确定 `agent_id`、版本、目标模型和规格。正式评审读取 `registry/prompts/{agent_id}/v{N}.md`。候选比较单独反馈，不让多份候选覆盖同一版本的报告。
+2. 运行 `promes-spec lint <版本文件> --json`，复核 Gate 1 的人工项。不合格先返回缺陷，不生成通过结论。
+3. 按需读取 `cases/bad-cases/{agent_id}/` 下经脱敏的历史失败和同任务的早期报告。区分观测事实与推断，不能将未出现的故障当作已发生。
+4. 由可用的外部评审模型逐维打分，为每一维记录原文位置或片段、得分依据、问题及影响范围。缺少可验证评审结果时停止，报告“待评审”，不得编造分数。
+5. 按下表加权并复核单项阈值、关键问题级别。将每项改进建议关联到问题编号、证据、修复优先级和验证用例。
+
+## Gate 2
+
+| 维度 | 权重 | 最低分 | 核验重点 |
+|---|---|---|---|
+| 术语信号强度 | 20% | 0.75 | 名称统一、定义清楚 |
+| 结构清晰度 | 25% | 0.80 | 目标前置、跳转闭合 |
+| 约束明确性 | 20% | 0.80 | 工具边界、输出 Schema、失败映射 |
+| 示例质量 | 10% | 0.60 | 成败轨迹与规则一致 |
+| 上下文适应性 | 15% | 0.70 | 缺参、歧义、冲突与上下文隔离 |
+| 错误预防机制 | 10% | 0.70 | 安全边界、输出过滤、重试及终止 |
+
+综合分为六项 `权重 × 分数` 之和，分数范围 0–1。综合分 ≥ 0.85、每项达标且无 `impact_level: high` 的关键问题，三项同时成立才记 `PASS_GATE_2`，转 [regression-test](regression-test.mdc)。否则记 `BLOCK_GATE_2`，转 [optimize](optimize.mdc)。
+
+## 失败定位
+
+- 漏调或越序：对照前置条件、跳转表与 `PR-StrictSequence`。
+- 生成无依据内容或暴露内部字段：核对来源、输出白名单、`PR-SelfVerify` 和负例。
+- 失败码错误或字段漂移：核对[枚举映射](../specs/04-failreason-enum.md)与已声明的别名。按影响程度和出现频次排序，注明直接原因、可能根因与反证。
+
+## 报告契约
+
+正式报告路径：`registry/eval-results/{agent_id}/v{N}-judge.json`。以下仅为虚构的阻断示例，综合分达标也不能抵消约束维度不达标。实际报告必须用真实时间、评审来源、六维证据和实际发现替换示例。
+
+```json
+{
+  "skill": "judge",
+  "agent_id": "book-lookup",
+  "version": "v1",
+  "judged_at": "{ISO8601-with-timezone}",
+  "judge_model": "{实际评审模型}",
+  "quality_assessment": {
+    "overall_score": 0.86,
+    "dimension_scores": {
+      "terminology_signal_strength": 0.90,
+      "structural_clarity": 0.90,
+      "constraint_explicitness": 0.75,
+      "example_quality": 0.80,
+      "context_adaptability": 0.90,
+      "error_prevention": 0.90
+    },
+    "evidence": {
+      "terminology_signal_strength": "第 5 段：目录编号全程使用同一字段名",
+      "structural_clarity": "第 6 段：跳转表覆盖正常与失败出口",
+      "constraint_explicitness": "第 4 段：未明确异常时是否再次查询",
+      "example_quality": "第 9 段：有命中和缺参示例，缺异常示例",
+      "context_adaptability": "第 5 段：禁止从历史输入补齐",
+      "error_prevention": "第 7 段：只允许书名和作者外显"
+    },
+    "critical_issues": [
+      {"issue_id":"ISS-001","impact_level":"medium","description":"重试边界不清","evidence_line":"第 4 段"}
+    ]
+  },
+  "optimization_recommendations": [
+    {"issue_id":"ISS-001","priority":"high","description":"声明单次调用上限并增加异常测试","suggested_block":"PR-StrictSequence"}
+  ],
+  "gate_decision": "BLOCK_GATE_2",
+  "next_skill": "optimize"
+}
+```

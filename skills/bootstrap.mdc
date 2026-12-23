@@ -1,0 +1,38 @@
+---
+description: 当用户要从需求说明、简述或旧提示词创建新 Agent 的规格骨架时使用
+alwaysApply: false
+---
+
+# Bootstrap - 初始化 Agent 规格
+
+先读[项目约束](../AGENTS.md)、[设计原则](../specs/00-principles.md)、[块库](../specs/01-block-library.md)和 [Agent 模板](../specs/05-spec-template.md)。若用户要创建的是按需调用的 `SKILL.md`，改用 [Skill 模板](../specs/08-skill-template.md)，不注册 Agent。
+
+## 工作流
+
+1. 接收完整需求文档、3–5 句简述或待迁移的旧提示词。提取目标、触发条件、授权范围与验收标准；不用真实身份、原始日志或私有标识作示例。
+2. 确认唯一的 `agent_id`。仅补问缺失的信息：一句话目标是什么（≤30 字）？谁在什么条件下触发？允许哪些工具及副作用？需要怎样的输出？失败如何终止、重试或转人工？
+3. 从块库选择 Persona、Protocol、Format、Template，逐项说明理由和不适用的模式。未提供接口契约时列为待确认项，不推测字段。
+4. 在工作区执行 `promes-spec status <agent_id> --json`。已有版本时停止初始化，按 [lifecycle](lifecycle.mdc) 确认下一步。仅为新标识执行 `promes-spec init <agent_id>`；按需加 `--display-name` 和非个人化的 `--owner`。
+5. 核实 CLI 已生成 `registry/prompts/{agent_id}/v1.md`、注册清单条目和 `cases/golden/{agent_id}.jsonl`、`cases/adversarial/{agent_id}.jsonl`。保留已有用例，不手工覆盖清单。
+6. 仅在新建骨架内填写已确认的元信息、核心目标、角色与边界、输入来源、必填项和[失败映射](../specs/04-failreason-enum.md)。工具按 [3C](../specs/02-3c-tool-template.md) 描述，无工具明确写“无”。未决事项注明 TODO 和所需证据。
+7. 交付骨架位置、选块理由及待补内容，提示下一步 [generate](generate.mdc)。有 TODO 或空用例时不得宣称可发布。
+
+## 交付示例
+
+以下仅演示元数据，不是 CLI 自动输出。选块理由：单次只读查询要求先校验、再查询、最后过滤结果，适合固定顺序与分支跳转。
+
+```json
+{
+  "skill": "bootstrap",
+  "agent_id": "book-lookup",
+  "spec_path": "registry/prompts/book-lookup/v1.md",
+  "blocks_used": {
+    "personas": ["P-Executor"],
+    "protocols": ["PR-StrictSequence", "PR-DecisionPath"],
+    "formats": ["F-JsonSchema", "F-FailEnum"],
+    "templates": ["T-ToolExecutor"]
+  },
+  "todos_for_user": ["确认工具契约与调用限制", "补齐正反例与两组回归用例"],
+  "next_skill": "generate"
+}
+```

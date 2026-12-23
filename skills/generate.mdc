@@ -1,0 +1,33 @@
+---
+description: 当用户希望从已有 Agent 规格生成并比较三种策略的提示词草稿时使用
+alwaysApply: false
+---
+
+# Generate - 生成三个候选草稿
+
+先读[项目约束](../AGENTS.md)、[原则](../specs/00-principles.md)、[块库](../specs/01-block-library.md)、[3C](../specs/02-3c-tool-template.md)、[输出格式](../specs/03-output-schema.md)、[失败枚举](../specs/04-failreason-enum.md)和[模板](../specs/05-spec-template.md)。以目标规格为准，示例字段和工具不自动迁移。
+
+## 输入与准备
+
+1. 从 [bootstrap](bootstrap.mdc) 的骨架或用户提供的规格读取目标、上下文、授权工具、输出与失败策略。比较已确认的用例和规格；发现冲突先请用户确认。
+2. 读取 `cases/golden/{agent_id}.jsonl`、`cases/adversarial/{agent_id}.jsonl` 中可用的脱敏用例，明确覆盖的分支和空白。引用其他版本时只借用已获准的通用模式，不带入无关上下文。
+3. 确认候选版本号 `v{N}`。不要修改已定稿的 `v{N}.md`、`latest.md` 或评测报告。
+
+## 三种策略
+
+| 候选 | 取舍 | 适用场景 |
+|---|---|---|
+| A 保守结构化 | 详细决策表、边界说明与完整示例，最多 800 行 | 高风险、首次交付、分支较多 |
+| B 平衡 | 保留关键约束与代表性示例，约 400 行以内 | 常规任务，默认比较基准 |
+| C 精简 | 压缩重复解释，约 200 行以内 | 单一目标、路径明确、上下文预算有限 |
+
+长度是预算而非凑行目标。三份草稿必须保持相同的输入、权限、失败映射和输出语义。不得以精简为由删除 3C、必要步骤、跳转表或正反例。
+
+## 生成与交付
+
+1. 在 `registry/prompts/{agent_id}/` 分别创建 `v{N}-draft-A.md`、`v{N}-draft-B.md`、`v{N}-draft-C.md`。若有同名文件，先确认保留方式。按 11 段模板逐项填写适用内容，展开引用并清除未决占位符。
+2. 逐份运行 `promes-spec lint <草稿路径> --json`，记录实际结果。按 [Gate 1](../specs/06-eval-gate-policy.md) 人工复核：核心目标前置且 ≤30 字、每个分支有出口、失败值唯一、Schema 合法、调用与展示分离、至少一正一反示例、单文件 ≤800 行。若有可选序列化字段，按接口契约校验类型。
+3. 对每份候选说明路径、实际行数、使用的块、设计依据、预期收益、风险和未通过项。可用 `promes-spec diff <A路径> <B路径> --text` 辅助比较；修正问题后重新检查。
+4. 交由用户选定候选，必要时请 [judge](judge.mdc) 做非正式比较。三个草稿不共用一份正式报告。仅把选定内容填入尚未定稿的初始化骨架，或创建未占用的下一编号版本。对实际版本重新 lint，随后正式评审。
+
+`status` 按数字版本定位，不把 `v{N}-draft-A.md` 当成 `v{N}.md`。结构检查应明确指定已选版本，例如 `promes-spec eval book-lookup --version v1`；此命令只写 `registry/eval-results/book-lookup/v1-structural-eval.json`。
