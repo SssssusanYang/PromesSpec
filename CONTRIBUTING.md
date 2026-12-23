@@ -36,7 +36,9 @@ promes-spec status book-lookup --json
 
 修改 CLI 时，在 `tools/tests/` 中用临时工作区验证返回码、错误提示和写入范围，避免测试修改示例注册表。文档中的选项以对应命令的 `--help` 和实现为准，注明会写入文件的步骤。
 
-[教程源文件](docs/TUTORIAL.md)使用 Markdown。保留清楚且不重复的二、三级标题，便于 `tools/build_tutorial.py` 生成目录。需要更新离线版时，在已安装 `docs` 依赖的环境运行 `python tools/build_tutorial.py`。该命令会覆盖 `docs/tutorial.html`，仅在需要交付该文件时运行。
+[教程源文件](docs/TUTORIAL.md)使用 Markdown。保留清楚且不重复的二、三级标题，便于生成目录。修改教程后，在已安装 `docs` 依赖的环境运行 `python tools/build_tutorial.py`，检查 `docs/tutorial.html` 并与源文件一起提交。
+
+GitHub Pages 从 `main` 的 `/docs` 发布。Jekyll 使用 `docs/index.html` 引入生成的 `tutorial.html`。推送到 `main` 后自动部署，无需另改首页；仅更新 Markdown 不会重新生成 HTML。
 
 ## 评审与发布
 

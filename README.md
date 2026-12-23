@@ -1,5 +1,7 @@
 # PromesSpec
 
+**[在线阅读中文上手教程](https://sssssusanyang.github.io/PromesSpec/)** · [快速开始](QUICKSTART.md)
+
 PromesSpec 用本地文件管理 Agent 提示词、用例、评测报告和版本别名，也能创建和检查按需使用的 Skill。第一次使用可以从一个虚构的图书查询任务开始，看看静态检查能发现什么、哪些行为需要另行验证。
 
 ## 运行样例

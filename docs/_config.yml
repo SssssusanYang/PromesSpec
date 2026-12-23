@@ -1,0 +1,3 @@
+# Publish the generated tutorial, not the Markdown sources or planning notes.
+exclude:
+  - "*.md"
