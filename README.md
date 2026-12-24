@@ -4,6 +4,23 @@
 
 PromesSpec 用本地文件管理 Agent 提示词、用例、评测报告和版本别名，也能创建和检查按需使用的 Skill。第一次使用可以从一个虚构的图书查询任务开始，看看静态检查能发现什么、哪些行为需要另行验证。
 
+## 获取代码
+
+仓库：[SssssusanYang/PromesSpec](https://github.com/SssssusanYang/PromesSpec) · 默认分支：`main`。
+
+**首次下载**：安装 Git 后，在准备存放项目的目录中运行：
+
+```bash
+git clone https://github.com/SssssusanYang/PromesSpec.git
+cd PromesSpec
+```
+
+**更新已有副本**：进入项目根目录，确认 `origin` 指向上面的仓库、当前分支是 `main` 且没有未提交的修改，再运行：
+
+```bash
+git pull --ff-only origin main
+```
+
 ## 运行样例
 
 在包含 `pyproject.toml` 的项目根目录执行。以下示例使用 Python 3.9 或更高版本和兼容 POSIX 的终端。

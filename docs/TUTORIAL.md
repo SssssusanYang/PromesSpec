@@ -4,6 +4,23 @@
 
 学完后，你可以读懂一份提示词、检查用例文件，并说明为什么静态检查通过后还需要语义评测。整个样例练习不需要连接图书目录或模型。
 
+## 获取代码
+
+仓库：[SssssusanYang/PromesSpec](https://github.com/SssssusanYang/PromesSpec) · 默认分支：`main`。
+
+**首次下载**：安装 Git 后，在准备存放项目的目录中运行：
+
+```bash
+git clone https://github.com/SssssusanYang/PromesSpec.git
+cd PromesSpec
+```
+
+**更新已有副本**：进入项目根目录，确认 `origin` 指向上面的仓库、当前分支是 `main` 且没有未提交的修改，再运行：
+
+```bash
+git pull --ff-only origin main
+```
+
 ## 一、先读任务，再读文件
 
 打开 `registry/prompts/book-lookup/v1.md`。`book-lookup` 是 Agent 的标识，`v1` 是预置的唯一版本。这里的提示词同时是一份约定：哪些信息必须由用户提供，能使用什么工具，何时停止，怎样反馈失败。

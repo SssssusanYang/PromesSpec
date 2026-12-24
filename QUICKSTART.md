@@ -2,6 +2,23 @@
 
 先检查随附的虚构样例，再按需创建自己的 Agent 或 Skill。完成样例练习不需要模型、真实图书目录或发布权限。
 
+## 获取代码
+
+仓库：[SssssusanYang/PromesSpec](https://github.com/SssssusanYang/PromesSpec) · 默认分支：`main`。
+
+**首次下载**：安装 Git 后，在准备存放项目的目录中运行：
+
+```bash
+git clone https://github.com/SssssusanYang/PromesSpec.git
+cd PromesSpec
+```
+
+**更新已有副本**：进入项目根目录，确认 `origin` 指向上面的仓库、当前分支是 `main` 且没有未提交的修改，再运行：
+
+```bash
+git pull --ff-only origin main
+```
+
 ## 1. 安装 CLI
 
 在项目根目录运行，使用 Python 3.9+。如果已经安装并激活了环境，可直接查看帮助。
